@@ -16,7 +16,6 @@ const main = async () => {
     const state = {
         checkboxes: new Array(checkboxes_count).fill(false)
     }
-    const rateLimitHashMap = new Map()
     await subscriber.subscribe("internal-server:checkox:change")
     subscriber.on("message", (channel, message) => {
         if (channel === "internal-server:checkox:change") {
@@ -31,7 +30,7 @@ const main = async () => {
         console.log(`socket connected with id : ${socket.id}`)
 
         socket.on("client:checkbox:change", async (data) => {
-            const lastOperationTime = rateLimitHashMap.get(socket.id)
+            const lastOperationTime = Number(await redis.get(`rate-limit:${socket.id}`))
             if (lastOperationTime) {
                 const timeElapsed = Date.now() - lastOperationTime
                 if (timeElapsed < 5 * 1000) {
@@ -43,7 +42,7 @@ const main = async () => {
                     return
                 }
             }
-            rateLimitHashMap.set(socket.id, Date.now())
+            await redis.set(`rate-limit:${socket.id}`,Date.now())
             console.log(`socket id: ${socket.id} changed checkbox: ${data.index} to status: ${data.checkbox_status}`)
             await publisher.publish("internal-server:checkox:change",
                 JSON.stringify(data)
