@@ -360,23 +360,33 @@
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const socket = io()
-        window.addEventListener("load",async()=>{
-            const response= await fetch("/checkboxes",{method:"GET"})
-            const data=await  response.json()
+        window.addEventListener("load", async () => {
+            const response = await fetch("/checkboxes", { method: "GET" })
+            const data = await response.json()
 
-            if(data && data.checkboxes){
-                data.checkboxes.forEach((server_checkbox_status,index)=>{
-                    const input=document.createElement("input")
-                    input.type="checkbox"
-                    input.id=`checkbox=${index}`
-                    input.checked=server_checkbox_status
-                    input.addEventListener("change", event=>{
-                        const checkbox_status= event.target.checked
+            if (data && data.checkboxes) {
+                data.checkboxes.forEach((server_checkbox_status, index) => {
+                    const input = document.createElement("input")
+                    input.type = "checkbox"
+                    input.id = `checkbox=${index}`
+                    input.checked = server_checkbox_status
+                    input.addEventListener("change", event => {
+                        const checkbox_status = event.target.checked
                         console.log(`Checkbox checked : `, { index: index, status: checkbox_status })
                         socket.emit('client:checkbox:change', { index, checkbox_status })
                     })
                     container.appendChild(input)
                 })
+            }
+        })
+
+        socket.on("server:error", (err) => {
+            const errorMsg = err.error
+            alert(errorMsg)
+            if (err.index !== undefined) {
+                const input = document.getElementById(`checkbox=${err.index}`)
+                if (input) input.checked = err.revertStatus
+
             }
         })
         socket.on("server:checkbox:change", (data) => {
